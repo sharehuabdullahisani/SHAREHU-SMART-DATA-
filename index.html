@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SHAREHU SMART DATA</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#0d0d0f;color:white;line-height:1.6}
@@ -23,20 +24,25 @@ h2{color:#d7ad45;text-align:center;margin-bottom:25px}
 .panel{background:#19191d;padding:22px;border:1px solid #d7ad45;border-radius:10px;max-width:520px;margin:auto}
 label{display:block;margin-top:15px;color:#d7ad45}
 input,select{width:100%;padding:13px;margin-top:6px;border-radius:6px;border:1px solid #555;background:#0d0d0f;color:white;font-size:16px}
-button{width:100%;padding:14px;background:#d7ad45;color:#111;border:0;border-radius:6px;font-weight:bold;margin-top:18px;font-size:16px}
-#message{text-align:center;margin-top:15px;color:#d7ad45}
+button{width:100%;padding:14px;background:#d7ad45;color:#111;border:0;border-radius:6px;font-weight:bold;margin-top:18px;font-size:16px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+#message,#authMessage{text-align:center;margin-top:15px;color:#d7ad45}
+#accountStatus{text-align:center;margin-bottom:12px;color:#d7ad45}
 footer{text-align:center;padding:25px;background:#19191d;border-top:1px solid #d7ad45}
 </style>
 </head>
 <body>
+
 <header>
 <h1>SHAREHU SMART DATA</h1>
 <p>Your Trusted Partner for Digital Services</p>
 </header>
+
 <nav>
 <a href="#home">Home</a>
 <a href="#services">Services</a>
 <a href="#buydata">Buy Data</a>
+<a href="#account">Account</a>
 <a href="#about">About</a>
 <a href="#contact">Contact</a>
 </nav>
@@ -46,6 +52,25 @@ footer{text-align:center;padding:25px;background:#19191d;border-top:1px solid #d
 <p>Fast, Reliable and Affordable Digital Services.</p>
 <a class="btn" href="#buydata">Buy Data</a>
 </div>
+
+<section id="account">
+<h2>Customer Account</h2>
+<div class="panel">
+<p id="accountStatus">Checking account connection...</p>
+
+<label for="authEmail">Email Address</label>
+<input id="authEmail" type="email" placeholder="Enter your email">
+
+<label for="authPassword">Password</label>
+<input id="authPassword" type="password" placeholder="Enter password" minlength="8">
+
+<button id="signupButton" type="button" disabled>Create Account</button>
+<button id="loginButton" type="button" disabled>Login</button>
+<button id="logoutButton" type="button" hidden>Logout</button>
+
+<p id="authMessage">Connecting to account service...</p>
+</div>
+</section>
 
 <section id="buydata">
 <h2>Buy Data</h2>
@@ -112,10 +137,162 @@ footer{text-align:center;padding:25px;background:#19191d;border-top:1px solid #d
 const API_URL = "https://sharehu-smart-data.onrender.com/data/plans";
 
 let allPlans = [];
+let supabaseClient = null;
 
 const networkSelect = document.getElementById("network");
 const planSelect = document.getElementById("plan");
 const message = document.getElementById("message");
+
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authMessage = document.getElementById("authMessage");
+const accountStatus = document.getElementById("accountStatus");
+const signupButton = document.getElementById("signupButton");
+const loginButton = document.getElementById("loginButton");
+const logoutButton = document.getElementById("logoutButton");
+
+function showAccount(session){
+  if(session && session.user){
+    accountStatus.textContent = "Logged in: " + session.user.email;
+    logoutButton.hidden = false;
+    signupButton.disabled = true;
+    loginButton.disabled = true;
+  }else{
+    accountStatus.textContent = "You are not logged in.";
+    logoutButton.hidden = true;
+    signupButton.disabled = false;
+    loginButton.disabled = false;
+  }
+}
+
+async function initializeSupabase(){
+  try{
+    const response = await fetch("/config");
+
+    if(!response.ok){
+      throw new Error("Could not load account settings.");
+    }
+
+    const config = await response.json();
+
+    if(!config.supabaseUrl || !config.supabaseAnonKey){
+      throw new Error("Supabase settings are missing.");
+    }
+
+    supabaseClient = window.supabase.createClient(
+      config.supabaseUrl,
+      config.supabaseAnonKey
+    );
+
+    const {data, error} = await supabaseClient.auth.getSession();
+
+    if(error) throw error;
+
+    showAccount(data.session);
+    authMessage.textContent = "Account service connected.";
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      showAccount(session);
+    });
+
+  }catch(error){
+    accountStatus.textContent = "Account connection failed.";
+    authMessage.textContent = "Please try again later.";
+  }
+}
+
+signupButton.addEventListener("click", async function(){
+  if(!supabaseClient) return;
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  if(!email || !password){
+    authMessage.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  if(password.length < 8){
+    authMessage.textContent = "Password must be at least 8 characters.";
+    return;
+  }
+
+  signupButton.disabled = true;
+  authMessage.textContent = "Creating your account...";
+
+  try{
+    const {data, error} = await supabaseClient.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        emailRedirectTo: window.location.origin
+      }
+    });
+
+    if(error) throw error;
+
+    if(data.session){
+      authMessage.textContent = "Account created successfully. You are logged in.";
+    }else{
+      authMessage.textContent = "Account created. Please check your email to confirm your account.";
+    }
+
+  }catch(error){
+    authMessage.textContent = error.message || "Account creation failed.";
+  }finally{
+    signupButton.disabled = false;
+  }
+});
+
+loginButton.addEventListener("click", async function(){
+  if(!supabaseClient) return;
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  if(!email || !password){
+    authMessage.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  loginButton.disabled = true;
+  authMessage.textContent = "Logging in...";
+
+  try{
+    const {error} = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if(error) throw error;
+
+    authMessage.textContent = "Login successful.";
+
+  }catch(error){
+    authMessage.textContent = error.message || "Login failed.";
+  }finally{
+    loginButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async function(){
+  if(!supabaseClient) return;
+
+  logoutButton.disabled = true;
+
+  try{
+    const {error} = await supabaseClient.auth.signOut();
+
+    if(error) throw error;
+
+    authMessage.textContent = "You have logged out successfully.";
+
+  }catch(error){
+    authMessage.textContent = error.message || "Logout failed.";
+  }finally{
+    logoutButton.disabled = false;
+  }
+});
 
 async function loadPlans(){
   try{
@@ -171,6 +348,7 @@ document.getElementById("buyButton").addEventListener("click", function(){
   message.textContent = "Your selection is ready. Actual purchase and payment are not enabled yet.";
 });
 
+initializeSupabase();
 loadPlans();
 </script>
 </body>
