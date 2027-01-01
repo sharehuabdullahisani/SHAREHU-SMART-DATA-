@@ -10,6 +10,14 @@ app.use(express.static("."));
 
 const BASE_URL = "https://api.meledata.ng/api/v1/developer";
 
+// Supabase public configuration
+app.get("/config", (req, res) => {
+  res.json({
+    supabaseUrl: process.env.SUPABASE_URL,
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY
+  });
+});
+
 app.get("/status", (req, res) => {
   res.json({
     status: "success",
@@ -42,4 +50,3 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Sharehu Smart Data running on port ${PORT}`);
 });
-
