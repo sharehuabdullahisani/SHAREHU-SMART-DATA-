@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,7 +12,7 @@ header{background:#19191d;padding:22px;text-align:center;border-bottom:2px solid
 header h1{color:#d7ad45}
 nav{padding:15px;text-align:center}
 nav a{color:#d7ad45;text-decoration:none;margin:8px}
-.hero{text-align:center;padding:65px 20px}
+.hero{text-align:center;padding:55px 20px}
 .hero h2{color:#d7ad45;font-size:30px;margin-bottom:15px}
 .btn{display:inline-block;background:#d7ad45;color:#111;padding:12px 22px;text-decoration:none;border-radius:6px;margin-top:20px;font-weight:bold}
 section{padding:35px 20px;max-width:1000px;margin:auto}
@@ -19,6 +20,11 @@ h2{color:#d7ad45;text-align:center;margin-bottom:25px}
 .services{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:15px}
 .service{background:#19191d;padding:25px 12px;text-align:center;border:1px solid #393027;border-radius:10px}
 .service h3{color:#d7ad45;margin:10px 0}
+.panel{background:#19191d;padding:22px;border:1px solid #d7ad45;border-radius:10px;max-width:520px;margin:auto}
+label{display:block;margin-top:15px;color:#d7ad45}
+input,select{width:100%;padding:13px;margin-top:6px;border-radius:6px;border:1px solid #555;background:#0d0d0f;color:white;font-size:16px}
+button{width:100%;padding:14px;background:#d7ad45;color:#111;border:0;border-radius:6px;font-weight:bold;margin-top:18px;font-size:16px}
+#message{text-align:center;margin-top:15px;color:#d7ad45}
 footer{text-align:center;padding:25px;background:#19191d;border-top:1px solid #d7ad45}
 </style>
 </head>
@@ -30,14 +36,42 @@ footer{text-align:center;padding:25px;background:#19191d;border-top:1px solid #d
 <nav>
 <a href="#home">Home</a>
 <a href="#services">Services</a>
+<a href="#buydata">Buy Data</a>
 <a href="#about">About</a>
 <a href="#contact">Contact</a>
 </nav>
+
 <div class="hero" id="home">
 <h2>Welcome to Sharehu Smart Data</h2>
 <p>Fast, Reliable and Affordable Digital Services.</p>
-<a class="btn" href="#services">Explore Our Services</a>
+<a class="btn" href="#buydata">Buy Data</a>
 </div>
+
+<section id="buydata">
+<h2>Buy Data</h2>
+<div class="panel">
+<label for="network">Select Network</label>
+<select id="network">
+<option value="">Choose Network</option>
+<option value="MTN">MTN</option>
+<option value="AIRTEL">Airtel</option>
+<option value="GLO">Glo</option>
+<option value="9MOBILE">9mobile</option>
+</select>
+
+<label for="phone">Phone Number</label>
+<input id="phone" type="tel" placeholder="Enter phone number" maxlength="11">
+
+<label for="plan">Select Data Plan</label>
+<select id="plan">
+<option value="">Select network first</option>
+</select>
+
+<p id="message">Loading data plans...</p>
+<button id="buyButton" type="button">Continue</button>
+</div>
+</section>
+
 <section id="services">
 <h2>Our Services</h2>
 <div class="services">
@@ -47,27 +81,97 @@ footer{text-align:center;padding:25px;background:#19191d;border-top:1px solid #d
 <div class="service"><h3>🎓 WAEC</h3><p>Examination services.</p></div>
 <div class="service"><h3>📚 JAMB</h3><p>JAMB registration services.</p></div>
 <div class="service"><h3>✈️ Flight Tickets</h3><p>Flight booking assistance.</p></div>
-<div class="service"><h3>🌍 International Calls</h3><p>Calls to other countries.</p></div>
-<div class="service"><h3>💳 Airtime to Cash</h3><p>Convert airtime to money.</p></div>
+<div class="service"><h3>🌍 International Calls</h3><p>International calls.</p></div>
+<div class="service"><h3>💳 Airtime to Cash</h3><p>Airtime services.</p></div>
 <div class="service"><h3>📞 Phone Bills</h3><p>Mobile phone payments.</p></div>
 </div>
 </section>
+
 <section id="about">
 <h2>About Us</h2>
-<p>Sharehu Smart Data provides reliable, affordable and convenient digital services to our customers. Our goal is to make everyday digital payments simple and easy.</p>
+<p>Sharehu Smart Data provides reliable, affordable and convenient digital services to our customers.</p>
 </section>
+
 <section id="contact">
 <h2>Contact Us</h2>
 <p style="text-align:center">Email: Sharehuabdullah@gmail.com</p>
-<p style="text-align:center">Contact us for more information about our services.</p>
+<p style="text-align:center">Contact us for more information.</p>
 </section>
+
 <footer>
-<p>© 2026 Sharehu Smart Data. All Rights Reserved.</p>
+<p>© 2027 Sharehu Smart Data. All Rights Reserved.</p>
 <p>Fast • Reliable • Affordable</p>
 <p>Powered by Sharehu Smart Data</p>
 </footer>
-<a href="https://wa.me/2348039277560" target="_blank" rel="noopener" style="display:inline-block;background:#d7ad45;color:#000;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold;margin:20px;">
-CHAT WITH US ON WHATSAPP
-</a>
+
+<p style="text-align:center;margin:20px">
+<a class="btn" href="https://wa.me/2348039277560">CHAT WITH US ON WHATSAPP</a>
+</p>
+
+<script>
+const API_URL = "https://sharehu-smart-data.onrender.com/data/plans";
+
+let allPlans = [];
+
+const networkSelect = document.getElementById("network");
+const planSelect = document.getElementById("plan");
+const message = document.getElementById("message");
+
+async function loadPlans(){
+  try{
+    message.textContent = "Loading data plans...";
+    const response = await fetch(API_URL);
+    const result = await response.json();
+
+    if(!response.ok || result.status !== true){
+      throw new Error("Unable to load plans");
+    }
+
+    allPlans = result.data.plans || [];
+    message.textContent = allPlans.length + " data plans available. Select a network.";
+  }catch(error){
+    message.textContent = "Could not load plans. Please refresh and try again.";
+  }
+}
+
+networkSelect.addEventListener("change", function(){
+  const selectedNetwork = this.value;
+  planSelect.innerHTML = '<option value="">Choose Data Plan</option>';
+
+  const plans = allPlans.filter(item =>
+    String(item.network).toUpperCase() === selectedNetwork
+  );
+
+  plans.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.plan_id;
+    option.textContent = item.plan_name + " - ₦" + item.price;
+    planSelect.appendChild(option);
+  });
+
+  message.textContent = plans.length
+    ? plans.length + " plans available."
+    : "No plans found for this network.";
+});
+
+document.getElementById("buyButton").addEventListener("click", function(){
+  const phone = document.getElementById("phone").value.trim();
+  const selectedPlan = planSelect.value;
+
+  if(!networkSelect.value || !selectedPlan || !phone){
+    message.textContent = "Please select network, data plan and enter phone number.";
+    return;
+  }
+
+  if(!/^0[0-9]{10}$/.test(phone)){
+    message.textContent = "Please enter a valid 11-digit phone number.";
+    return;
+  }
+
+  message.textContent = "Your selection is ready. Actual purchase and payment are not enabled yet.";
+});
+
+loadPlans();
+</script>
 </body>
 </html>
